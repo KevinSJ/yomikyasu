@@ -1,0 +1,15 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - PORT=8080
+      - DB_URL=/app/data/yomikyasu.db
+      - GOOGLE_APPLICATION_CREDENTIALS=/app/config/google-creds.json
+      - WORKER_SIZE=5
+      - REFERSH_INTERVAL=1
+      - API_KEY=your_secret_api_key
+    restart: unless-stopped

@@ -2,52 +2,74 @@ package tool
 
 import (
 	"strings"
-	"unicode/utf8"
+
+	"github.com/PuerkitoBio/goquery"
 )
 
-const (
-	htmlTagStart = 60 // Unicode `<`
-	htmlTagEnd   = 62 // Unicode `>`
-)
-
-// Aggressively strips HTML tags from a string.
-// It will only keep anything between `>` and `<`.
+// StripHtmlTags uses goquery to robustly strip HTML tags from a string.
+// It tries to preserve some structure by adding newlines for block elements.
 func StripHtmlTags(s string) string {
-	// Setup a string builder and allocate enough memory for the new string.
-	var builder strings.Builder
-	builder.Grow(len(s) + utf8.UTFMax)
-
-	in := false // True if we are inside an HTML tag.
-	start := 0  // The index of the previous start tag character `<`
-	end := 0    // The index of the previous end tag character `>`
-
-	for i, c := range s {
-		// If this is the last character and we are not in an HTML tag, save it.
-		if (i+1) == len(s) && end >= start {
-			builder.WriteString(s[end:])
-		}
-
-		// Keep going if the character is not `<` or `>`
-		if c != htmlTagStart && c != htmlTagEnd {
-			continue
-		}
-
-		if c == htmlTagStart {
-			// Only update the start if we are not in a tag.
-			// This make sure we strip out `<<br>` not just `<br>`
-			if !in {
-				start = i
-			}
-			in = true
-
-			// Write the valid string between the close and start of the two tags.
-			builder.WriteString(s[end:start])
-			continue
-		}
-		// else c == htmlTagEnd
-		in = false
-		end = i + 1
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(s))
+	if err != nil {
+		// Fallback to a very simple strip if goquery fails
+		return stripSimple(s)
 	}
-	s = builder.String()
-	return s
+
+	// Remove script and style elements
+	doc.Find("script, style").Each(func(i int, s *goquery.Selection) {
+		s.Remove()
+	})
+
+	var text strings.Builder
+
+	// Traverse the document and extract text
+	var traverse func(*goquery.Selection)
+	traverse = func(s *goquery.Selection) {
+		s.Contents().Each(func(i int, node *goquery.Selection) {
+			if goquery.NodeName(node) == "#text" {
+				text.WriteString(node.Text())
+			} else {
+				// Add newlines for block-level elements to preserve some formatting
+				name := goquery.NodeName(node)
+				isBlock := false
+				switch name {
+				case "p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "li", "br", "tr":
+					isBlock = true
+				}
+
+				if isBlock && text.Len() > 0 && !strings.HasSuffix(text.String(), "\n") {
+					text.WriteString("\n")
+				}
+
+				traverse(node)
+
+				if isBlock && !strings.HasSuffix(text.String(), "\n") {
+					text.WriteString("\n")
+				}
+			}
+		})
+	}
+
+	traverse(doc.Selection)
+
+	return strings.TrimSpace(text.String())
+}
+
+func stripSimple(s string) string {
+	var builder strings.Builder
+	in := false
+	for _, r := range s {
+		if r == '<' {
+			in = true
+			continue
+		}
+		if r == '>' {
+			in = false
+			continue
+		}
+		if !in {
+			builder.WriteRune(r)
+		}
+	}
+	return builder.String()
 }

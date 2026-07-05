@@ -38,6 +38,18 @@ func createFeed(db database.Service) echo.HandlerFunc {
 				String: feed.Language,
 				Valid:  true,
 			},
+			VoiceName: sql.NullString{
+				String: feed.VoiceName,
+				Valid:  true,
+			},
+			SpeakingRate: sql.NullFloat64{
+				Float64: feed.SpeakingRate,
+				Valid:   true,
+			},
+			Pitch: sql.NullFloat64{
+				Float64: feed.Pitch,
+				Valid:   true,
+			},
 		})
 
 		if err != nil {

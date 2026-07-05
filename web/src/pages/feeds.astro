@@ -1,0 +1,13 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { FeedForm } from '../components/FeedForm';
+---
+
+<Layout title="Feeds - Yomikyasu">
+	<div class="px-4 py-6 sm:px-0">
+		<h1 class="text-3xl font-bold text-gray-900 mb-8">Manage Feeds</h1>
+		<div class="max-w-2xl">
+      <FeedForm client:load />
+    </div>
+	</div>
+</Layout>
