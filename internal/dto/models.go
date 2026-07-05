@@ -32,6 +32,15 @@ type (
 
 		// Language the language for this rss feed.
 		Language string `json:"language"`
+
+		// VoiceName the voice name for this rss feed.
+		VoiceName string `json:"voiceName,omitempty"`
+
+		// SpeakingRate the speaking rate for this rss feed.
+		SpeakingRate float64 `json:"speakingRate,omitempty"`
+
+		// Pitch the pitch for this rss feed.
+		Pitch float64 `json:"pitch,omitempty"`
 	}
 )
 

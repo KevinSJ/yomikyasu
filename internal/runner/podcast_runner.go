@@ -30,11 +30,14 @@ type WorkerRequest struct {
 	// Language of the item
 	LanguageCode string
 
-	// Whether to use natural Voice
-	UseNaturalVoice bool
+	// Voice Name
+	VoiceName string
 
 	// Speed of Synthesized Speech
 	SpeechSpeed float64
+
+	// Pitch of Synthesized Speech
+	Pitch float64
 }
 
 type Runner interface {
@@ -102,12 +105,12 @@ func processSpeechGeneration(wg *sync.WaitGroup, workerItems chan *WorkerRequest
 			FeedID: workerItem.FeedId,
 		})
 
-		if exists != 0 {
+		if exists {
 			log.Printf("Item exists %v", feedItem.Title)
 			return nil
 		}
 
-		speechRequests := tool.GetSynthesizeSpeechRequests(feedItem, workerItem.LanguageCode, workerItem.UseNaturalVoice, workerItem.SpeechSpeed)
+		speechRequests := tool.GetSynthesizeSpeechRequests(feedItem, workerItem.LanguageCode, workerItem.VoiceName, workerItem.SpeechSpeed, workerItem.Pitch)
 		audioContent := make([]byte, 0)
 
 		for ssr := range slices.Values(speechRequests) {
@@ -216,12 +219,19 @@ func (r *runner) RunOnce(ctx context.Context) {
 			for item := range slices.Values(parsedFeed.Items) {
 				if processedItems <= int(v.MaxItems.Int64) && time.Since(item.PublishedParsed.Local()).Hours() <= v.ItemSince.Float64 {
 					log.Printf("Adding item... title: %s, feed: %s", item.Title, parsedFeed.Title)
+
+					currentSpeakingRate := v.SpeakingRate.Float64
+					if currentSpeakingRate == 0 {
+						currentSpeakingRate = speechSpeed
+					}
+
 					r.channel <- &WorkerRequest{
-						Item:            item,
-						LanguageCode:    feedLanguage,
-						UseNaturalVoice: useNaturalVoice,
-						SpeechSpeed:     speechSpeed,
-						FeedId:          v.ID,
+						Item:         item,
+						LanguageCode: feedLanguage,
+						VoiceName:    v.VoiceName.String,
+						SpeechSpeed:  currentSpeakingRate,
+						Pitch:        v.Pitch.Float64,
+						FeedId:       v.ID,
 					}
 
 					processedItems++

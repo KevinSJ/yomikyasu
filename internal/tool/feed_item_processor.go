@@ -29,7 +29,7 @@ func getSanitizedContentChunks(item *gofeed.Item) (textchunks []string) {
 	return ChunksByte(content, 5000)
 }
 
-func GetSynthesizeSpeechRequests(item *gofeed.Item, lang string, useNaturalVoice bool, speechSpeed float64) []*texttospeechpb.SynthesizeSpeechRequest {
+func GetSynthesizeSpeechRequests(item *gofeed.Item, lang string, voiceName string, speechSpeed float64, pitch float64) []*texttospeechpb.SynthesizeSpeechRequest {
 	contentChunks := getSanitizedContentChunks(item)
 
 	if len(lang) == 0 {
@@ -40,9 +40,12 @@ func GetSynthesizeSpeechRequests(item *gofeed.Item, lang string, useNaturalVoice
 
 	log.Printf("lang: %v\n", lang)
 
-	languageName := VOICE_NAME_MAP_STANDARD[lang]
-	if useNaturalVoice {
+	languageName := voiceName
+	if len(languageName) == 0 {
 		languageName = VOICE_NAME_MAP_WAVENET[lang]
+		if len(languageName) == 0 {
+			languageName = VOICE_NAME_MAP_STANDARD[lang]
+		}
 	}
 
 	log.Printf("using voice %v for language code %v", languageName, lang)
@@ -67,6 +70,7 @@ func GetSynthesizeSpeechRequests(item *gofeed.Item, lang string, useNaturalVoice
 			AudioConfig: &texttospeechpb.AudioConfig{
 				AudioEncoding: texttospeechpb.AudioEncoding_MP3,
 				SpeakingRate:  speechSpeed,
+				Pitch:         pitch,
 			},
 		}
 
